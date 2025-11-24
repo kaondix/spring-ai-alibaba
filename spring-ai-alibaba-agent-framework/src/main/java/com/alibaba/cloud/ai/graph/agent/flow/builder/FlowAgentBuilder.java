@@ -18,6 +18,8 @@ package com.alibaba.cloud.ai.graph.agent.flow.builder;
 import com.alibaba.cloud.ai.graph.CompileConfig;
 import com.alibaba.cloud.ai.graph.agent.Agent;
 import com.alibaba.cloud.ai.graph.agent.flow.agent.FlowAgent;
+import com.alibaba.cloud.ai.graph.checkpoint.BaseCheckpointSaver;
+import com.alibaba.cloud.ai.graph.checkpoint.config.SaverConfig;
 import com.alibaba.cloud.ai.graph.exception.GraphStateException;
 import com.alibaba.cloud.ai.graph.serializer.StateSerializer;
 
@@ -38,6 +40,8 @@ public abstract class FlowAgentBuilder<T extends FlowAgent, B extends FlowAgentB
 	public String description;
 
 	public CompileConfig compileConfig;
+
+	public BaseCheckpointSaver saver;
 
 	public List<Agent> subAgents;
 
@@ -70,6 +74,11 @@ public abstract class FlowAgentBuilder<T extends FlowAgent, B extends FlowAgentB
 	 */
 	public B compileConfig(CompileConfig compileConfig) {
 		this.compileConfig = compileConfig;
+		return self();
+	}
+
+	public B saver(BaseCheckpointSaver saver) {
+		this.saver = saver;
 		return self();
 	}
 
@@ -120,6 +129,16 @@ public abstract class FlowAgentBuilder<T extends FlowAgent, B extends FlowAgentB
 	 * @return the built FlowAgent instance
 	 * @throws GraphStateException if agent creation fails
 	 */
-	public abstract T build() throws GraphStateException;
+	public T build() throws GraphStateException {
+		if (this.saver != null) {
+			if (this.compileConfig == null) {
+				this.compileConfig = CompileConfig.builder().saverConfig(SaverConfig.builder().register(saver).build()).build();
+			}
+			this.compileConfig = CompileConfig.builder(compileConfig).saverConfig(SaverConfig.builder().register(saver).build()).build();
+		}
+		return doBuild();
+	};
+
+	public abstract T doBuild() throws GraphStateException;
 
 }
